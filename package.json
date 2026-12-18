@@ -1,4 +1,10 @@
 {
+  "engines": {
+    "node": "22.x"
+  }
+}
+
+{
   "name": "digital-signature-app",
   "version": "0.1.0",
   "private": true,
@@ -15,4 +21,6 @@
   "devDependencies": {
     "concurrently": "^9.0.0"
   }
+
+  
 }
