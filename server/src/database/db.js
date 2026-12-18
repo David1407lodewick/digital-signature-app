@@ -1,0 +1,11 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config } from '../config.js';
+const here = path.dirname(fileURLToPath(import.meta.url));
+fs.mkdirSync(path.dirname(config.databasePath), { recursive: true });
+export const db = new Database(config.databasePath);
+db.pragma('foreign_keys = ON');
+db.pragma('journal_mode = WAL');
+db.exec(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));

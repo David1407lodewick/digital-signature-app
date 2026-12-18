@@ -1,0 +1,22 @@
+import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../app.js';
+import { db } from '../database/db.js';
+import { generateKeyPairSync } from 'node:crypto';
+const app=createApp();
+let token='';
+const pair=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const publicJwk=pair.publicKey.export({format:'jwk'});
+const privateJwk=pair.privateKey.export({format:'jwk'});
+const fingerprint=()=>{const {createHash}=requireCrypto;return createHash('sha256').update(pair.publicKey.export({type:'spki',format:'der'})).digest('hex')};
+import { createHash as hashFn } from 'node:crypto';
+const requireCrypto={createHash:hashFn};
+beforeAll(async()=>{db.exec('DELETE FROM activity_logs; DELETE FROM document_signatures; DELETE FROM public_keys; DELETE FROM users;');const r=await request(app).post('/api/auth/register').send({name:'Tester',email:'tester@example.com',password:'Password123!'});token=r.body.token;});
+afterAll(()=>db.close());
+describe('API backend',()=>{
+ it('health check works',async()=>{const r=await request(app).get('/api/health');expect(r.status).toBe(200);expect(r.body.status).toBe('ok')});
+ it('requires authentication for private resources',async()=>{expect((await request(app).get('/api/auth/me')).status).toBe(401)});
+ it('rejects private JWK upload',async()=>{const r=await request(app).post('/api/keys').set('Authorization',`Bearer ${token}`).send({label:'private',publicJwk:{...publicJwk,d:privateJwk.d}});expect(r.status).toBe(400)});
+ it('registers public key and lists it',async()=>{const r=await request(app).post('/api/keys').set('Authorization',`Bearer ${token}`).send({label:'Key test',publicJwk});expect(r.status).toBe(201);expect(r.body.key.fingerprint).toBe(fingerprint());const list=await request(app).get('/api/keys');expect(list.status).toBe(200);expect(list.body.keys.length).toBe(1)});
+ it('stores activity and returns statistics',async()=>{await request(app).post('/api/activity').set('Authorization',`Bearer ${token}`).send({action:'DOC_VERIFIED_VALID',document_name:'contoh.pdf'}).expect(201);const stats=await request(app).get('/api/stats').set('Authorization',`Bearer ${token}`).expect(200);expect(stats.body.stats.documents_verified_valid).toBe(1)});
+});
