@@ -1,13 +1,11 @@
-{
-  "engines": {
-    "node": "22.x"
-  }
-}
 
 {
   "name": "digital-signature-app",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "client",
     "server"
@@ -21,6 +19,4 @@
   "devDependencies": {
     "concurrently": "^9.0.0"
   }
-
-  
 }
